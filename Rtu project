@@ -1,0 +1,276 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+using namespace std;
+
+/* ======================================================
+                BOOK CLASS
+====================================================== */
+
+class Book {
+private:
+    int id;
+    string title;
+    string author;
+    bool isIssued;
+
+public:
+    static int totalBooks;
+
+    // Constructor
+    Book(int i=0, string t="NA", string a="NA", bool issued=false)
+        : id(i), title(t), author(a), isIssued(issued) {}
+
+    // Operator Overloading (++ issue, -- return)
+    void operator++() { isIssued = true; }
+    void operator--() { isIssued = false; }
+
+    friend class Library;
+
+    void display() const {
+        cout << "ID: " << id
+             << " | Title: " << title
+             << " | Author: " << author
+             << " | Status: " << (isIssued ? "Issued" : "Available")
+             << endl;
+    }
+};
+
+int Book::totalBooks = 0;
+
+
+/* ======================================================
+                 PERSON (Base Class)
+====================================================== */
+
+class Person {
+public:
+    string name;
+
+    Person(string n="Unknown") : name(n) {}
+
+    virtual void showRole() {
+        cout << "Generic Person" << endl;
+    }
+};
+
+/* ======================================================
+                ADMIN (Derived Class)
+====================================================== */
+
+class Admin : public Person {
+public:
+    Admin(string n="Admin") : Person(n) {}
+
+    void showRole() override {
+        cout << "Role: Administrator" << endl;
+    }
+};
+
+/* ======================================================
+                MEMBER (Derived Class)
+====================================================== */
+
+class Member : public Person {
+public:
+    Member(string n="Member") : Person(n) {}
+
+    void showRole() override {
+        cout << "Role: Library Member" << endl;
+    }
+};
+
+/* ======================================================
+                    LIBRARY CLASS
+====================================================== */
+
+class Library {
+private:
+    vector<Book> books;
+
+public:
+    // Add book
+    void addBook() {
+        int id;
+        string title, author;
+
+        cout << "\nEnter Book ID: ";
+        cin >> id;
+        cin.ignore();
+
+        cout << "Enter Title: ";
+        getline(cin, title);
+
+        cout << "Enter Author: ";
+        getline(cin, author);
+
+        books.push_back(Book(id, title, author));
+        Book::totalBooks++;
+
+        cout << "Book Added Successfully!\n";
+    }
+
+    // Show all books
+    void showBooks() const {
+        cout << "\n===== BOOK LIST =====\n";
+        for (const auto &b : books) {
+            b.display();
+        }
+    }
+
+    // Search a book
+    void searchBook() {
+        int id;
+        cout << "\nEnter Book ID to Search: ";
+        cin >> id;
+
+        for (auto &b : books) {
+            if (b.id == id) {
+                cout << "Book Found:\n";
+                b.display();
+                return;
+            }
+        }
+
+        cout << "Book Not Found!\n";
+    }
+
+    // Issue a book
+    void issueBook() {
+        int id;
+        cout << "\nEnter Book ID to Issue: ";
+        cin >> id;
+
+        for (auto &b : books) {
+            if (b.id == id) {
+                if (b.isIssued) {
+                    cout << "Book is already issued!\n";
+                    return;
+                }
+                ++b; // overloaded operator
+                cout << "Book Issued Successfully!\n";
+                return;
+            }
+        }
+
+        cout << "Book Not Found!\n";
+    }
+
+    // Return a book
+    void returnBook() {
+        int id;
+        cout << "\nEnter Book ID to Return: ";
+        cin >> id;
+
+        for (auto &b : books) {
+            if (b.id == id) {
+                if (!b.isIssued) {
+                    cout << "Book is not issued!\n";
+                    return;
+                }
+                --b; // overloaded operator
+                cout << "Book Returned Successfully!\n";
+                return;
+            }
+        }
+
+        cout << "Book Not Found!\n";
+    }
+
+    /* ----------------- FILE HANDLING ---------------- */
+
+    void saveToFile() {
+        ofstream fout("library.txt");
+
+        for (auto &b : books) {
+            fout << b.id << "|"
+                 << b.title << "|"
+                 << b.author << "|"
+                 << b.isIssued << "\n";
+        }
+
+        fout.close();
+        cout << "Data Saved Successfully!\n";
+    }
+
+    void loadFromFile() {
+        ifstream fin("library.txt");
+        if (!fin) {
+            cout << "No previous data found.\n";
+            return;
+        }
+
+        books.clear();
+        int id, issued;
+        string title, author;
+
+        while (fin >> id) {
+            fin.ignore();
+            getline(fin, title, '|');
+            getline(fin, author, '|');
+            fin >> issued;
+            fin.ignore();
+
+            books.push_back(Book(id, title, author, issued));
+        }
+
+        fin.close();
+        cout << "Data Loaded Successfully!\n";
+    }
+};
+
+/* ======================================================
+                TEMPLATE FUNCTION EXAMPLE
+====================================================== */
+
+template <class T>
+T getMax(T a, T b) {
+    return (a > b) ? a : b;
+}
+
+/* ======================================================
+                        MAIN
+====================================================== */
+
+int main() {
+    Library lib;
+    Admin admin("Vanshika");
+    Member member("User");
+
+    lib.loadFromFile();
+
+    int choice;
+
+    do {
+        cout << "\n========== E-LIBRARY MENU ==========\n";
+        cout << "1. Add Book\n";
+        cout << "2. Display All Books\n";
+        cout << "3. Search Book\n";
+        cout << "4. Issue Book\n";
+        cout << "5. Return Book\n";
+        cout << "6. Save Data\n";
+        cout << "7. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        try {
+            switch (choice) {
+                case 1: lib.addBook(); break;
+                case 2: lib.showBooks(); break;
+                case 3: lib.searchBook(); break;
+                case 4: lib.issueBook(); break;
+                case 5: lib.returnBook(); break;
+                case 6: lib.saveToFile(); break;
+                case 7: cout << "Exiting...\n"; break;
+                default: throw runtime_error("Invalid menu option!");
+            }
+        }
+        catch (exception &e) {
+            cout << "Error: " << e.what() << endl;
+        }
+
+    } while (choice != 7);
+
+    return 0;
+}
